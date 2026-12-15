@@ -326,7 +326,7 @@
 <li>Codex、DSH 的 pi-ai 原生支持 Responses，不用改。其他客户端在设置里把协议/接口类型选成 Responses（有的叫 OpenAI Responses）。</li>
 <li>只认 chat/completions 的旧前端用不了，继续用 chat 即可，不影响正常使用，只是缓存差一些。</li>
 <li>Responses 还支持加密推理内容、服务端搜索工具、推理摘要，chat 要么没有要么要转换。</li>
-<li><code>prompt_cache_key</code> 别乱加：本站实测 Responses 带这个参数会报错（502），chat 带反而能粘住渠道。细节见下面提示词第 7 条。</li>
+<li><code>prompt_cache_key</code> 别乱加：本站实测大杯（官转）组非流式 Responses 带这个参数会报错（502），流式和 chat 带都没问题、chat 带还能粘住渠道。Codex 本来就走流式，不受影响；自己写代码调非流式接口的注意。细节见下面提示词第 7 条。</li>
 </ul>
 <h2>第二条：提示词组织方式</h2>
 <p>缓存命中率低、扣费高，多半是提示词的组织方式有问题。下面这段提示词不用自己看懂，**直接整段复制发给你的 AI（让它读并按这个改）**就行：</p>
@@ -361,8 +361,7 @@
    工具列表或工具定义发生变化时，可能影响缓存复用。只保留当前任务需要的工具。
 
 7. `prompt_cache_key` 分接口处理：
-   - GPT 的 responses 接口不要加 `prompt_cache_key`，加了会报错（502）。
-   - GPT 的 chat 接口可以加。
+   - GPT 大杯（官转）组非流式 responses 不要加 `prompt_cache_key`，加了会报错（502）；流式 responses 和 chat 接口可以加。
    其他模型和 API 先根据官方文档确认其作用和要求，不要盲目设置或删除。
 
 8. 注意缓存保留时长，连续聊最省：
