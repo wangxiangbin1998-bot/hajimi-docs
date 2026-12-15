@@ -296,8 +296,43 @@
 <p>计划维护和突发故障会在站内公告和 QQ 群同步。出现大面积报错时先看公告，没公告再带截图到群里问。</p>
 </article>
 <article class="page" id="page-guide-低缓存优化方案"><h1>低缓存优化方案</h1>
+<h2>第一条：GPT 优先用 Responses 协议</h2>
+<p>用 GPT 模型时，客户端能选协议的，<strong>优先选 Responses（<code>/v1/responses</code>），不要用 chat/completions</strong>。这是本站实测数据（2026 年 12 月 11–15 日，gpt-6.3-astra，输入 20k 以上）：</p>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>缓存命中（加权）</th>
+<th>单笔命中中位</th>
+<th>零命中占比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>chat/completions</td>
+<td>62.2%</td>
+<td>79.5%</td>
+<td>20.3%</td>
+</tr>
+<tr>
+<td><strong>Responses</strong></td>
+<td><strong>85.7%</strong></td>
+<td><strong>91.1%</strong></td>
+<td><strong>3.0%</strong></td>
+</tr>
+</tbody></table>
+<p>原因：Codex 客户端走的就是 Responses，中转对 GPT 的缓存实现主要照顾这条路，整段对话历史都能吃上缓存；chat/completions 像转换出来的兼容层，对话部分经常缓存不住，只有固定前缀进缓存。福利组差距更大：chat 加权命中只有 39.6%，Responses 有 81.0%。</p>
+<p>几个注意点：</p>
+<ul>
+<li>Codex、DSH 的 pi-ai 原生支持 Responses，不用改。其他客户端在设置里把协议/接口类型选成 Responses（有的叫 OpenAI Responses）。</li>
+<li>只认 chat/completions 的旧前端用不了，继续用 chat 即可，不影响正常使用，只是缓存差一些。</li>
+<li>Responses 还支持加密推理内容、服务端搜索工具、推理摘要，chat 要么没有要么要转换。</li>
+<li><code>prompt_cache_key</code> 别乱加：本站实测 Responses 带这个参数会报错（502），chat 带反而能粘住渠道。细节见下面提示词第 7 条。</li>
+</ul>
+<h2>第二条：提示词组织方式</h2>
 <p>缓存命中率低、扣费高，多半是提示词的组织方式有问题。下面这段提示词不用自己看懂，**直接整段复制发给你的 AI（让它读并按这个改）**就行：</p>
 <pre><code class="language-text">请优化对话提示词的缓存命中率，并遵循以下原则：
+
+0. 协议优先：GPT 模型优先用 Responses 协议（/v1/responses），不要用 chat/completions。实测 Responses 缓存命中约 86%，chat 只有约 62%，chat 的对话部分经常缓存不住。客户端能选协议就选 Responses；只认 chat 的旧前端除外。
 
 1. 缓存命中率按以下公式计算：
    缓存命中率 = 缓存读取 ÷（未缓存输入 + 缓存读取 + 缓存写入）
